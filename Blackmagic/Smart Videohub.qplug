@@ -3,7 +3,7 @@
   Blackmagic Smart VideoHub Control Plugin
   Author: Michael Goodyear
   Email: michael@locimation.com
-  Version: 1.1.1
+  Version: 1.2.0
 
   Copyright 2020 Locimation Pty Ltd
 
@@ -36,7 +36,7 @@
 PluginInfo = 
 {
   Name = "Blackmagic Smart Videohub",
-  Version = "1.1.1",
+  Version = "1.2.0",
   Id = "b2fee86e-67e9-476b-ac75-2a036ca8377a",
   Description = "Control plugin for Blackmagic Smart Videohub switchers",
   ShowDebug = false
@@ -51,7 +51,7 @@ function GetProperties()
     {
       Name = 'Size',
       Type = 'enum',
-      Choices = { '12 x 12', '20 x 20', '40 x 40' },
+      Choices = { '10 x 10', '12 x 12', '20 x 20', '40 x 40' },
       Value = '12 x 12'
     },
     {
@@ -64,7 +64,8 @@ end;
 function getSize(props)
   local size = props['Size'].Value; 
 
-  return size == '12 x 12' and 12
+  return size == '10 x 10' and 10 
+    or size == '12 x 12' and 12
     or size == '20 x 20' and 20
     or size == '40 x 40' and 40;
 
@@ -426,7 +427,7 @@ end;
 if(Controls) then
 
   Videohub = TcpSocket.New();
-  Videohub.ReadTimeout = 0.5;
+  Videohub.ReconnectTimeout = 5;
 
   -- Queue responses from VideoHub
   Videohub.EventHandler = function(sock, evt, err)
@@ -437,25 +438,30 @@ if(Controls) then
         block = sock:ReadLine(TcpSocket.EOL.Custom, "\n\n");
       end;
     elseif(evt == TcpSocket.Events.Connected) then
-      PreambleReceived = false;
+      print("TCP socket connected")
     elseif(evt == TcpSocket.Events.Reconnect) then  
+      print("TCP socket reconnecting")
+      PreambleReceived = false;
       updateStatus(5, 'Connecting...');
     elseif(evt == TcpSocket.Events.Closed) then
+      print("TCP socket closed by remote")
       updateStatus(2, 'Closed by remote');
     elseif(evt == TcpSocket.Events.Error) then
+      print("TCP socket error")
       updateStatus(2, 'Closed by error');
     elseif(evt == TcpSocket.Events.Timeout) then
+      print("TCP Socket Timeout")
       updateStatus(2, 'Timeout');
     end;
   end;
 
   PingTimer = Timer.New();
   PingTimer.EventHandler = function()
-    if(Videohub.IsConnected and PreambleReceived) then
+    if(Videohub.IsConnected) then
       Videohub:Write('PING:\n\n');
     end;
   end;
-  PingTimer:Start(0.1);
+  PingTimer:Start(1);
 
   function parseBlock(block)
     if(block == 'ACK' or block == 'NAK') then return end; -- use async
@@ -472,20 +478,16 @@ if(Controls) then
       for dst,label in blockData:gmatch('(%d+) ([^\n]+)') do
         OUTPUT_NAMES[dst+1] = label;
       end;
-    elseif(
-      blockType == 'PROTOCOL PREAMBLE' or
-      blockType == 'VIDEO OUTPUT LOCKS' or
-      blockType == 'CONFIGURATION'
-    ) then
-      -- ignore
+    elseif(blockType == 'PROTOCOL PREAMBLE') then
+      PreambleReceived = true;
     elseif(blockType == 'VIDEOHUB DEVICE') then
       local modelName = blockData:match('Model name: ([^\n]+)');
       print('Connected to ' .. modelName);
-      PreambleReceived = true;
+      updateStatus(0, '');
     elseif(blockType == 'END PRELUDE') then
       updateStatus(0, '');
     else
-      print(block);
+      print("unhandled block = " .. block);
     end;
     updateViews();
   end;
