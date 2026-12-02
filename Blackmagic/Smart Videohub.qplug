@@ -3,7 +3,7 @@
   Blackmagic Smart VideoHub Control Plugin
   Author: Michael Goodyear
   Email: michael@locimation.com
-  Version: 1.2.0
+  Version: 1.2.1
 
   Copyright 2020 Locimation Pty Ltd
 
@@ -36,7 +36,7 @@
 PluginInfo = 
 {
   Name = "Blackmagic Smart Videohub",
-  Version = "1.2.0",
+  Version = "1.2.1",
   Id = "b2fee86e-67e9-476b-ac75-2a036ca8377a",
   Description = "Control plugin for Blackmagic Smart Videohub switchers",
   ShowDebug = false
