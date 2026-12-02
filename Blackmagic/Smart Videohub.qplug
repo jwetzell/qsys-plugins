@@ -532,7 +532,7 @@ if(Controls) then
   function updateDisplay()
 
     local outputLabel = OUTPUT_NAMES[CURRENTLY_SELECTED_DESTINATION] and
-      OUTPUT_NAMES[CURRENTLY_SELECTED_DESTIANTION] or ('Output ' .. CURRENTLY_SELECTED_DESTINATION);
+      OUTPUT_NAMES[CURRENTLY_SELECTED_DESTINATION] or ('Output ' .. CURRENTLY_SELECTED_DESTINATION);
     Controls['Destination'].String = outputLabel;
     
     local currentInput = CURRENT_ROUTING[CURRENTLY_SELECTED_DESTINATION];
